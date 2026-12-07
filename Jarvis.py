@@ -491,37 +491,12 @@ def handle_local_command(command: str) -> str | None:
 
 
 # -------------------------- Ollama model ---------------------------
-history: list[dict[str, str]] = []
+from modules.ai_engine import ask_model as shared_ask_model
 
 
 def ask_model(question: str) -> str:
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are JARVIS, a warm, natural-sounding conversational voice assistant. "
-                "Answer in clear spoken language, usually one to three short sentences. "
-                "Avoid markdown, lists, emojis, and reading out formatting. Never claim to have "
-                "performed a PC action unless the program confirms it. If a user message contains "
-                "an OCR TEXT section, use that captured text to answer screen questions directly. "
-                "Avoid a generic 'I cannot see your screen' disclaimer when OCR text is provided. "
-                "Do not claim to recognize pictures or icons from OCR text."
-            ),
-        },
-        *history,
-        {"role": "user", "content": question},
-    ]
-    try:
-        response = ollama.chat(model=MODEL, messages=messages)
-        answer = response["message"]["content"].strip()
-        history.extend([{"role": "user", "content": question}, {"role": "assistant", "content": answer}])
-        del history[:-MAX_HISTORY_TURNS * 2]
-        return answer or "I didn't get a response from the model."
-    except Exception as exc:
-        return (
-            f"I couldn't connect to Ollama using {MODEL}. Make sure Ollama is running and that "
-            f"the model is installed. Details: {exc}"
-        )
+    """Use the shared chat engine so voice, terminal, and GUI use the same model logic."""
+    return shared_ask_model(question)
 
 
 def handle_command(command: str) -> bool:
